@@ -1,0 +1,33 @@
+# n8n automation and a local inbox. Every email stays on this computer: Mailpit shows it and sends nothing on.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    environment: { MP_MAX_MESSAGES: 1000, MP_SMTP_AUTH_ACCEPT_ANY: 1, MP_SMTP_AUTH_ALLOW_INSECURE: 1 }
+    ports: ["127.0.0.1:8025:8025"]
+  n8n:
+    image: n8nio/n8n:2.50.20
+    entrypoint: ["sh", "/seed/start.sh"]
+    environment:
+      BN_N8N_KEY: ${BN_N8N_KEY:-dev-n8n-key}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-local-dev-encryption-key}
+      N8N_SECURE_COOKIE: "false" # plain http on localhost
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      WEBHOOK_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: Asia/Kolkata
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: "500"
+      # Demo owner, same details as the command centre: admin@bloodnet.example / Demo-Bl00d-Network
+      N8N_INSTANCE_OWNER_MANAGED_BY_ENV: "true"
+      N8N_INSTANCE_OWNER_EMAIL: admin@bloodnet.example
+      N8N_INSTANCE_OWNER_FIRST_NAME: Blood
+      N8N_INSTANCE_OWNER_LAST_NAME: Network
+      N8N_INSTANCE_OWNER_PASSWORD_HASH: $$2a$$10$$Isbc5.S21tWI1tahyllOzug/GZ9u.spJJA6dZ8kSn4y/pBcIaMvsC
+    volumes: [n8n:/home/node/.n8n, ./infra/n8n:/seed:ro]
+    ports: ["127.0.0.1:5678:5678"]
+    depends_on: [mailpit]
+    healthcheck: { test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz || exit 1"], interval: 5s, timeout: 5s, retries: 60 }
+    restart: unless-stopped
+  api: { environment: { BN_N8N_WEBHOOK: "http://n8n:5678/webhook/blood-network", BN_N8N_KEY: "${BN_N8N_KEY:-dev-n8n-key}" } }
+  worker: { environment: { BN_N8N_WEBHOOK: "http://n8n:5678/webhook/blood-network", BN_N8N_KEY: "${BN_N8N_KEY:-dev-n8n-key}" } }
+volumes: { n8n: {} }

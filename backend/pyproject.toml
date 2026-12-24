@@ -1,0 +1,15 @@
+[tool.ruff]
+line-length = 200
+target-version = "py312"
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "UP", "ASYNC"]
+ignore = ["E501", "S311", "E731", "B008", "ASYNC109", "ASYNC110"]  # ASYNC110: polls a database lock, there is no event to await. S311: random is used for jitter and synthetic data, never for secrets
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402", "S101", "S105", "S106", "S608"]
+"labs/*" = ["S101", "S603", "S607"]
+"migrations/*" = ["S608"]
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]

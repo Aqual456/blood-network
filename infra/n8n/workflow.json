@@ -1,0 +1,176 @@
+{
+  "id": "bloodnetwork0001",
+  "name": "Blood Network messages",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Message from Blood Network": {
+      "main": [
+        [
+          {
+            "node": "Emergency?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Emergency?": {
+      "main": [
+        [
+          {
+            "node": "Send emergency email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send emergency email": {
+      "main": [
+        [
+          {
+            "node": "Confirm delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Confirm delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "a1",
+      "name": "Message from Blood Network",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5b1f2c52-0c0a-4d0b-9e55-b100d0000001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "blood-network",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "bnheaderauth0001",
+          "name": "Blood Network key"
+        }
+      }
+    },
+    {
+      "id": "a2",
+      "name": "Emergency?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.priority }}",
+              "value2": "EMERGENCY"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a3",
+      "name": "Send emergency email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        540,
+        -110
+      ],
+      "parameters": {
+        "fromEmail": "Blood Network EMERGENCY <emergency@bloodnet.example>",
+        "toEmail": "={{ $json.body.to }}",
+        "subject": "=EMERGENCY: {{ $json.body.subject }}",
+        "emailFormat": "both",
+        "text": "={{ $json.body.text }}",
+        "html": "={{ $json.body.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "bnsmtpmailpit001",
+          "name": "Local inbox (Mailpit)"
+        }
+      }
+    },
+    {
+      "id": "a4",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        540,
+        110
+      ],
+      "parameters": {
+        "fromEmail": "Blood Network <messages@bloodnet.example>",
+        "toEmail": "={{ $json.body.to }}",
+        "subject": "={{ $json.body.subject }}",
+        "emailFormat": "both",
+        "text": "={{ $json.body.text }}",
+        "html": "={{ $json.body.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "bnsmtpmailpit001",
+          "name": "Local inbox (Mailpit)"
+        }
+      }
+    },
+    {
+      "id": "a5",
+      "name": "Confirm delivery",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, id: $('Message from Blood Network').first().json.body.id }) }}",
+        "options": {}
+      }
+    }
+  ]
+}

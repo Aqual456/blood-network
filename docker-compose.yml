@@ -1,0 +1,48 @@
+# Core platform:           docker compose up --build
+# With Apache Kafka:       docker compose -f docker-compose.yml -f docker-compose.kafka.yml up --build
+name: blood-network
+x-backend: &backend
+  build: ./backend
+  environment: &env
+    BN_DSN: postgresql://bn_app:bn_app_dev@db:5432/bloodnet
+    BN_OWNER_DSN: postgresql://bn_owner:bn_owner_dev@db:5432/bloodnet
+    BN_REDIS_URL: redis://redis:6379/0
+    BN_KAFKA_BOOTSTRAP: ""
+    # From .env when set. The fallbacks are public development values; BN_ENV=production rejects them.
+    BN_ENV: ${BN_ENV:-development}
+    BN_JWT_SECRET: ${BN_JWT_SECRET:-dev-only-jwt-secret-change-me-32-bytes-min}
+    BN_PII_KEYS: ${BN_PII_KEYS:-k1:a2V5LWZvci1sb2NhbC1kZXYtb25seS0zMi1ieXRlcyE=}
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    command: postgres -c shared_buffers=512MB -c max_connections=100 -c log_lock_waits=on
+    shm_size: 256m
+    environment: { POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-local_superuser_dev}" }
+    volumes: [pgdata:/var/lib/postgresql/data, ./infra/postgres/01-init.sql:/docker-entrypoint-initdb.d/20-blood-network.sql:ro]
+    ports: ["127.0.0.1:5433:5432"] # 5433, so a PostgreSQL already on this computer does not clash
+    healthcheck: { test: ["CMD-SHELL", "psql -h 127.0.0.1 -U postgres -d bloodnet_test -c 'SELECT postgis_version()'"], interval: 3s, timeout: 3s, retries: 40 }
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save "" --maxmemory 64mb --maxmemory-policy volatile-ttl
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 3s, retries: 20 }
+  setup: # migrations, then demo data on the first start only
+    <<: *backend
+    command: sh -c "alembic upgrade head && python -m app.seed --if-empty"
+    depends_on: { db: { condition: service_healthy } }
+  api:
+    <<: *backend
+    depends_on: { setup: { condition: service_completed_successfully }, redis: { condition: service_healthy } }
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"], interval: 5s, retries: 20 }
+    restart: unless-stopped
+  worker:
+    <<: *backend
+    command: python -m app.workers.main
+    depends_on: { setup: { condition: service_completed_successfully } }
+    restart: unless-stopped
+  web:
+    build: ./frontend
+    depends_on: { api: { condition: service_healthy } }
+    ports: ["127.0.0.1:3000:3000"]
+    restart: unless-stopped
+volumes: { pgdata: {} }

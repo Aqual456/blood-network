@@ -1,0 +1,90 @@
+@import "tailwindcss";
+/* Black and pearl. Colour appears only where it carries meaning: red = danger, amber = waiting, green = safe. */
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-ink: #050505; --color-panel: #0e0e0f; --color-raise: #1a1a1c; --color-line: #2b2b2e;
+  --color-fg: #f4f0e8; --color-dim: #a3a09a; --color-pearl: #f4f0e8;
+  --color-alarm: #ff5a5f; --color-warn: #e9b44c; --color-good: #55c08f; --color-link: #f4f0e8;
+}
+html { color-scheme: dark; background: var(--color-ink); }
+body { font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--color-fg); font-size: 15px; line-height: 1.5; }
+h1, h2 { letter-spacing: -0.02em; text-wrap-style: balance; }
+:focus-visible { outline: 2px solid var(--color-pearl); outline-offset: 2px; }
+/* The pearl world: the same tokens, inverted. Anything placed inside follows. Black is for watching, pearl is for acting. */
+.pearl, .flip:hover, tbody tr:hover, .flip:has(:focus-visible) {
+  --color-ink: #fffdf8; --color-panel: #f4f0e8; --color-raise: #e6dfd2; --color-line: #c9c1b2;
+  --color-fg: #050505; --color-dim: #5a564e; --color-pearl: #050505;
+  --color-alarm: #b9141d; --color-warn: #7d5200; --color-good: #17693f; --color-link: #050505;
+  color-scheme: light; background: var(--color-panel); color: var(--color-fg);
+}
+.flip, tbody tr { transition: background 0.25s, color 0.25s; }
+.panel, .card { background: var(--color-panel); border-radius: 24px; }
+.panel { border: 1px solid var(--color-line); } .card { box-shadow: 0 30px 80px #00000080; }
+.panel.pearl { border-color: transparent; }
+.panel h2 { font-size: clamp(1.5rem, 2vw, 2rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1.05; }
+.figure { font-size: clamp(2.3rem, 4.3vw, 5rem); font-weight: 800; letter-spacing: -0.065em; line-height: 1; margin-block: 0.12em 0.1em; white-space: nowrap; }
+.big { font-size: clamp(2.4rem, 7vw, 7.5rem); font-weight: 800; letter-spacing: -0.065em; line-height: 0.88; }
+.tiles > * { border-right: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); margin-bottom: -1px; }
+
+.btn { position: relative; isolation: isolate; overflow: hidden; border: 2px solid; transition: color 0.3s, transform 0.2s, border-color 0.3s; }
+.btn::before { content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: inherit; transform: translateY(102%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.btn:hover:not(:disabled)::before { transform: none; }
+.btn-quiet { border-color: var(--color-line); color: var(--color-fg); } .btn-quiet::before { background: var(--color-fg); } .btn-quiet:hover:not(:disabled) { color: var(--color-ink); border-color: var(--color-fg); }
+.btn-primary { border-color: var(--color-fg); background: var(--color-fg); color: var(--color-ink); } .btn-primary::before { background: var(--color-ink); } .btn-primary:hover:not(:disabled) { color: var(--color-fg); }
+.btn-alarm { border-color: var(--color-alarm); background: var(--color-alarm); color: var(--color-ink); } .btn-alarm::before { background: var(--color-ink); } .btn-alarm:hover:not(:disabled) { color: var(--color-alarm); }
+.field { background: transparent; border: 0; border-bottom: 2px solid var(--color-line); font-size: 1.15rem; font-weight: 600; transition: border-color 0.2s; }
+.field:hover, .field:focus { border-color: var(--color-fg); } .field option, .field optgroup { background: var(--color-panel); color: var(--color-fg); } .field::placeholder { color: var(--color-dim); font-weight: 500; opacity: 1; }
+
+.menu { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; overflow-y: auto; border: 0; }
+.menu[open] { animation: menu 0.55s cubic-bezier(0.76, 0, 0.24, 1); }
+@keyframes menu { from { clip-path: circle(0 at 100% 100%) } to { clip-path: circle(150% at 100% 100%) } }
+.menu-line { overflow: hidden; } .menu-line > * { animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: inherit; }
+.menu-link { display: block; width: fit-content; font-size: min(9.2vh, 13vw); line-height: 0.98; padding-bottom: 0.08em; font-weight: 800; letter-spacing: -0.07em; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s; }
+.menu-link:hover, .menu-link:focus-visible { transform: translateX(0.18em) skewX(-6deg); color: var(--color-alarm); }
+.menu-link[aria-current] { text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.08em; }
+/* Sections glide up as they enter. Movement only, never opacity: content is always there. */
+@media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) { .glide { animation: glide linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; } } }
+@keyframes glide { from { transform: translateY(70px) } to { transform: none } }
+.leaflet-container { background: #050505; font: inherit; }
+.leaflet-tooltip { background: var(--color-raise); color: var(--color-fg); border: 1px solid var(--color-line); box-shadow: none; }
+.leaflet-tooltip::before { display: none; }
+.leaflet-control-attribution { background: #050505cc !important; color: var(--color-dim) !important; }
+.leaflet-control-attribution a { color: var(--color-dim) !important; }
+.leaflet-bar a { background: var(--color-raise); color: var(--color-fg); border-color: var(--color-line); }
+.place { display: none; text-align: center; font-size: 11px; color: var(--color-dim); white-space: nowrap; text-shadow: 0 0 3px #050505, 0 0 3px #050505; }
+.near .place { display: block; }
+
+/* Every animation below marks a real change of state. */
+.ring { animation: ring 1.6s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+@keyframes ring { from { transform: scale(0.3); opacity: 1 } to { transform: scale(3.4); opacity: 0 } }
+.alert-pulse { animation: alert 2.4s ease-in-out infinite; }
+@keyframes alert { 50% { fill-opacity: 0.32; stroke-opacity: 1 } }
+.arrive { animation: arrive 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes arrive { from { opacity: 0; transform: translateY(-14px); background: #f4f0e81f } }
+.beat { animation: beat 2s ease-out infinite; }
+@keyframes beat { from { box-shadow: 0 0 0 0 #55c08f99 } to { box-shadow: 0 0 0 9px #55c08f00 } }
+.fill { transform-origin: left; animation: fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes fill { from { transform: scaleX(0) } }
+.spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg) } }
+.pop { animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pop { from { transform: scale(0.3); opacity: 0 } }
+
+/* Landing page and page changes */
+.rise { animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes rise { from { transform: translateY(110%) rotate(9deg) } }
+.curtain { position: fixed; inset: 0; z-index: 60; background: var(--color-pearl); pointer-events: none; transform-origin: top; animation: curtain 0.65s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+@keyframes curtain { from { clip-path: inset(0 0 0 0) } to { clip-path: inset(0 0 100% 0); visibility: hidden } }
+.magnetic { transition: transform 0.45s cubic-bezier(0.2, 1.6, 0.4, 1), background 0.2s, color 0.2s; }
+.magnetic:hover { background: var(--color-alarm); border-color: var(--color-alarm); color: #050505; }
+.swipe { background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 2px; transition: background-size 0.35s; }
+.swipe:hover, .swipe:focus-visible, .swipe[aria-current] { background-size: 100% 2px; }
+.fact { transition: background 0.35s, color 0.35s; } .fact b { transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.fact:hover { background: var(--color-pearl); color: #050505; } .fact:hover b { transform: translateX(0.12em) skewX(-7deg); }
+.bag-fill { transform: translateY(calc(270px - var(--fill, 0) * 250px)); } .bag-wave { animation: wave 3s linear infinite; }
+@keyframes wave { to { transform: translateX(100px) } }
+.toast { animation: toast 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes toast { from { transform: translateX(-110%) } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
+.grow-bar { transform-origin: bottom; animation: grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes grow { from { transform: scaleY(0) } }
